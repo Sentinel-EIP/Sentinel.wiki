@@ -13,13 +13,13 @@ Un des quatre secrets est vide dans `.env`. Remplissez-le avec la valeur que don
 **`sed: 1: ".env": invalid command code .`** (macOS, message connu, non reproduit ici)
 La commande `sed -i "…"` vient d'une doc écrite pour Linux. Utilisez `sed -i.bak "…"` comme dans la page « Essayer ».
 
-**`Bind for 127.0.0.1:8000 failed: port is already allocated`**
-Un autre programme utilise déjà ce port (8000, 8100, 5173 ou 8025). Trouvez-le avec `ss -ltnp | grep 8000` (Linux) ou `lsof -i :8000` (macOS), puis arrêtez-le.
+**`failed to bind host port 127.0.0.1:8000/tcp: address already in use`** ou **`Bind for 127.0.0.1:8000 failed: port is already allocated`**
+Un autre programme (premier message) ou un autre conteneur (second message) utilise déjà ce port (8000, 8100, 5173 ou 8025). Trouvez-le avec `ss -ltnp | grep 8000` (Linux) ou `lsof -i :8000` (macOS), puis arrêtez-le.
 
 **`Conflict. The container name "/sentinel-db" is already in use by container "…"`**
 Les conteneurs de Sentinel ont des noms fixes : une seule pile peut tourner par machine. Une autre copie du dépôt (un autre dossier) a déjà la sienne. Arrêtez-la depuis son dossier (`./scripts/dev.sh down`), ou supprimez les anciens conteneurs : `docker ps -a | grep sentinel-`, puis `docker rm -f <nom>`.
 
-**`Droits de .env ramenés à 600 (il contient les secrets).`**
+**`Droits de .env ramenes a 600 (il contient les secrets).`**
 Ce n'est pas une erreur : le script protège le fichier des secrets.
 
 ## Une fois démarré
@@ -30,19 +30,31 @@ Un service n'est pas encore prêt, ou est arrêté. La réponse dit lequel (`dat
 **Aucune bougie, aucun prix**
 Les bougies arrivent dans la minute qui suit le démarrage, puis tous les quarts d'heure. Il faut un accès Internet vers l'API publique de Binance. Si Binance refuse les requêtes depuis votre pays ou votre réseau (codes HTTP 451, 418 ou 429 dans `./scripts/dev.sh logs worker`), la collecte s'arrête volontairement pour ne pas insister.
 
-**Connexion refusée : `Origine de la requete refusee` (403)**
-Ouvrez l'interface par **http://localhost:5173**, pas par `http://127.0.0.1:5173` ni par une autre adresse : l'API n'accepte que les origines prévues (`localhost:5173` et `localhost:8000` en dev). C'est une protection contre les requêtes venues d'autres sites.
+**L'interface affiche `API injoignable` alors que `/health/ready` répond `ok`**
+Vous avez ouvert l'interface par `http://127.0.0.1:5173` (ou une autre adresse) : ouvrez-la par **http://localhost:5173**. L'API n'accepte que les origines prévues (`localhost:5173` et `localhost:8000` en dev) ; le navigateur bloque la requête avant même qu'elle parte, d'où ce message trompeur. C'est une protection contre les requêtes venues d'autres sites. Si `/health/ready` ne répond pas, l'API est vraiment arrêtée : `./scripts/dev.sh logs api`.
+
+**Swagger : `Origine de la requete refusee` (403)**
+Même cause, côté documentation de l'API : ouvrez **http://localhost:8000/docs**, pas `http://127.0.0.1:8000/docs`.
 
 **Le lien d'invitation ne marche plus**
 Une invitation ne sert qu'une fois et expire. Créez-en une nouvelle avec `python -m app.cli inviter` (voir la page « Essayer »).
 
 **WebSocket des prix : rien n'arrive**
-Le serveur envoie l'état du flux à l'ouverture, puis rien tant que le client ne s'est pas abonné : envoyez `{"type": "subscribe", "symbols": ["BTCEUR"]}`. Une fermeture avec le code `4401` veut dire « pas de session valide » : connectez-vous d'abord. Un refus `403` à l'ouverture veut dire « origine étrangère ».
+Le serveur envoie l'état du flux à l'ouverture, puis rien tant que le client ne s'est pas abonné : envoyez `{"type": "subscribe", "symbols": ["BTCUSDC"]}`. La réponse `{"type":"error","code":"unknown_symbol",…}` veut dire que ce symbole n'est pas suivi : seuls `BTCUSDC`, `ETHUSDC` et `SOLUSDC` le sont. Une fermeture avec le code `4401` veut dire « pas de session valide » : connectez-vous d'abord. Un refus `403` à l'ouverture veut dire « origine étrangère ».
 
 **Le port 8080 ne répond pas**
 Normal en dev : le reverse proxy ne démarre pas. Utilisez les ports 8000 (API) et 5173 (interface).
 
 ## En développement
+
+**`command not found: docker compose -f docker-compose.yml …`** (zsh, macOS)
+Vous avez mis la commande dans une variable (`DC="docker compose …"` puis `$DC exec …`) : zsh ne la découpe pas en mots. Utilisez l'alias de la page [Installer l'environnement de développement](Installer-l-environnement-de-developpement).
+
+**`npm ci` échoue : `EACCES: permission denied, mkdir '…/frontend/node_modules/…'`** (Linux)
+Au premier `./scripts/dev.sh up`, Docker crée `frontend/node_modules` vide et en root sur votre machine. Lancez `sudo chown "$USER": frontend/node_modules`, puis `npm ci`. Les conteneurs n'en sont pas gênés : ils gardent leurs propres dépendances.
+
+**`./scripts/dev.sh shell frontend` : `exec: "bash": executable file not found`**
+L'image du front n'a que `sh` : `docker compose -f docker-compose.yml -f docker-compose.dev.yml exec frontend sh`.
 
 **Un fichier de migration généré n'est pas modifiable**
 Le conteneur `api` de dev tourne en root : le fichier appartient à root. Sous Linux : `sudo chown "$USER": backend/migrations/versions/*.py`.

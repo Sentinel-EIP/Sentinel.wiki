@@ -14,7 +14,7 @@ Vérifiez :
 
 ```bash
 git --version
-docker compose version     # Docker Compose version v2.x
+docker compose version     # version 2 ou plus récente (par exemple v2.40 ou 5.0)
 docker run --rm hello-world
 ```
 
@@ -89,10 +89,12 @@ L'e-mail d'invitation est aussi visible dans **Mailpit**, sur http://localhost:8
 - **L'interface** (http://localhost:5173) : connexion, inscription et état des services. Le tableau de bord est en construction.
 - **L'API** (http://localhost:8000/docs) : la documentation interactive. Pour appeler les routes protégées, ouvrez `POST /auth/login`, cliquez **Try it out**, entrez votre e-mail et votre mot de passe, **Execute** : le navigateur garde la session, les autres routes marchent ensuite. À essayer :
   - `GET /market/assets` : les actifs suivis et leur dernier prix ;
-  - `GET /market/candles` (par exemple `symbol=BTCEUR`, `timeframe=1h`) : les bougies ; elles arrivent dans la minute qui suit le démarrage ;
-  - `POST /analysis/volatility` : l'analyse de volatilité ;
-  - `GET /risk/summary` et `GET /alerts` : la synthèse de risque.
-- **Les prix en direct** passent par un WebSocket (`ws://localhost:8000/ws/prices`) : le client envoie `{"type": "subscribe", "symbols": ["BTCEUR"]}` puis reçoit un prix par seconde au plus. Rien n'arrive tant qu'on ne s'est pas abonné.
+  - `GET /market/candles` (par exemple `symbol=BTCUSDC`, `timeframe=1h`) : les bougies ; elles arrivent dans la minute qui suit le démarrage ;
+  - `POST /analysis/volatility` avec `{"symbol": "BTCUSDC", "timeframe": "1h"}` : l'analyse de volatilité ;
+  - `GET /risk/summary` (avec `symbol=BTCUSDC`) et `GET /alerts` : la synthèse de risque.
+
+  Les symboles suivis sont `BTCUSDC`, `ETHUSDC` et `SOLUSDC` (`GET /market/symbols` les liste). Un autre symbole, comme `BTCEUR`, répond « Aucune bougie ».
+- **Les prix en direct** passent par un WebSocket (`ws://localhost:8000/ws/prices`) : le client envoie `{"type": "subscribe", "symbols": ["BTCUSDC"]}` puis reçoit un prix par seconde au plus. Rien n'arrive tant qu'on ne s'est pas abonné.
 
 ## 7. Arrêter, puis tout effacer
 

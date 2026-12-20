@@ -29,14 +29,14 @@ Toutes passent par `./scripts/dev.sh`, depuis la racine du dépôt :
 | `ps`, `logs [service]` | état des services, journaux (`logs api`) |
 | `test` | tests backend, ML et front (mesuré : 40 s) |
 | `lint` | mêmes vérifications que la CI : ruff, mypy, eslint… (mesuré : 25 s) |
-| `shell [service]` | un terminal dans un conteneur (`api` par défaut) |
+| `shell [service]` | un terminal dans un conteneur : `api` (par défaut) ou `ml`. Le conteneur `frontend` n'a pas `bash` : voir [Problèmes fréquents](Problemes-frequents) |
 | `psql` | client PostgreSQL, avec le rôle applicatif |
 | `migrate` | applique les migrations de la base |
 | `revision "message"` | génère une migration après un changement de modèle |
 | `db-roles` | recrée le rôle applicatif de la base |
 | `reset` | efface toutes les données locales (demande « oui ») |
 
-Avant chaque push, lancez `./scripts/dev.sh lint` puis `./scripts/dev.sh test`. Résultat attendu au 20/12/2026 : 264 tests backend passés (5 sautés, propres à PostgreSQL), 20 tests ML, 19 tests front, couverture au-dessus des seuils (90 % backend, 80 % ML).
+Avant chaque push, lancez `./scripts/dev.sh lint` puis `./scripts/dev.sh test`. Résultat attendu : aucun échec, couverture au-dessus des seuils (90 % backend, 80 % ML, 60 % front). Quelques tests sont « sautés » (`skipped`) : ils ne tournent que sur PostgreSQL, c'est normal.
 
 ## Tests contre PostgreSQL, comme la CI
 
@@ -44,14 +44,27 @@ Avant chaque push, lancez `./scripts/dev.sh lint` puis `./scripts/dev.sh test`. 
 
 ## Créer des comptes de test
 
+Les commandes sont longues : créez d'abord un alias, `dcdev` (il marche sous bash et sous zsh, le shell par défaut de macOS ; il dure le temps du terminal) :
+
 ```bash
-DC="docker compose -f docker-compose.yml -f docker-compose.dev.yml"
-$DC exec api python -m app.cli inviter testeur@example.com           # invitation simple
-$DC exec api python -m app.cli inviter admin@example.com --admin     # administrateur
-$DC exec api python -m app.cli role testeur@example.com admin        # changer le rôle
-$DC exec api python -m app.cli desactiver testeur@example.com        # couper l'accès
-$DC exec api python -m app.cli --help
+alias dcdev='docker compose -f docker-compose.yml -f docker-compose.dev.yml'
 ```
+
+```bash
+dcdev exec api python -m app.cli inviter testeur@example.com           # invitation simple (rôle testeur)
+dcdev exec api python -m app.cli inviter admin@example.com --admin     # administrateur
+dcdev exec api python -m app.cli --help
+```
+
+Une fois que la personne a ouvert le lien et créé son compte (avant, ces commandes répondent « Aucun compte pour … ») :
+
+```bash
+dcdev exec api python -m app.cli role testeur@example.com admin        # rôle : admin ou testeur
+dcdev exec api python -m app.cli desactiver testeur@example.com        # couper l'accès
+dcdev exec api python -m app.cli reactiver testeur@example.com         # le rendre
+```
+
+N'écrivez pas `DC="docker compose …"` puis `$DC exec …` : sous zsh, cela donne `command not found`.
 
 Les liens d'invitation et de mot de passe oublié arrivent dans Mailpit (http://localhost:8025).
 
@@ -71,7 +84,7 @@ Relisez le fichier généré dans `backend/migrations/versions/` avant de le com
 Tout tourne dans Docker, mais votre éditeur a besoin des dépendances pour l'autocomplétion :
 
 - backend et ML : [uv](https://docs.astral.sh/uv/), puis `uv sync --extra dev` dans `backend/` et dans `ml/` (Python 3.11) ;
-- front : Node 22, puis `npm ci` dans `frontend/`.
+- front : Node 22, puis `npm ci` dans `frontend/`. Sous Linux, si vous avez déjà lancé `./scripts/dev.sh up`, Docker a créé un dossier `frontend/node_modules` vide qui appartient à root, et `npm ci` échoue (`EACCES`) : lancez d'abord `sudo chown "$USER": frontend/node_modules`.
 
 ## Spécificités macOS (non testé sur un Mac)
 
