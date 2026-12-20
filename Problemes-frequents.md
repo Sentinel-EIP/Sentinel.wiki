@@ -11,7 +11,7 @@ Le fichier de configuration manque. Refaites l'étape 3 de [Essayer Sentinel en 
 Un des quatre secrets est vide dans `.env`. Remplissez-le avec la valeur que donne `openssl rand -hex 32`. Attention : pas de commentaire en fin de ligne après `API_SECRET_KEY=…`, il ferait partie de la clé.
 
 **`sed: 1: ".env": invalid command code .`** (macOS, message connu, non reproduit ici)
-La commande `sed -i "…"` vient d'une doc écrite pour Linux. Utilisez `sed -i.bak "…"` comme dans la page « Essayer ».
+La forme `sed -i "…"`, sans suffixe, ne marche que sous Linux. Utilisez `sed -i.bak "…"` comme dans la page « Essayer ».
 
 **`failed to bind host port 127.0.0.1:8000/tcp: address already in use`** ou **`Bind for 127.0.0.1:8000 failed: port is already allocated`**
 Un autre programme (premier message) ou un autre conteneur (second message) utilise déjà ce port (8000, 8100, 5173 ou 8025). Trouvez-le avec `ss -ltnp | grep 8000` (Linux) ou `lsof -i :8000` (macOS), puis arrêtez-le.

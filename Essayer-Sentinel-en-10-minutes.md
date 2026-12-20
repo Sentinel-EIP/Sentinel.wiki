@@ -40,7 +40,7 @@ done
 rm .env.bak
 ```
 
-> **macOS** : écrivez bien `sed -i.bak` comme ci-dessus. La forme `sed -i "…"` (sans suffixe) des autres docs ne marche que sous Linux.
+> **macOS** : écrivez bien `sed -i.bak` comme ci-dessus. La forme `sed -i "…"` (sans suffixe) ne marche que sous Linux.
 
 Vous devez voir les quatre lignes remplies (64 caractères chacune) :
 
