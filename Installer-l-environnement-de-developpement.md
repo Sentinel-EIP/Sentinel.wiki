@@ -2,6 +2,33 @@
 
 Pour un nouveau développeur. Commencez par [Essayer Sentinel en 10 minutes](Essayer-Sentinel-en-10-minutes) : même installation, cette page ajoute ce qu'il faut pour coder. Les règles de l'équipe (branches, commits, pull requests, règles produit) sont dans [CONTRIBUTING](https://github.com/Sentinel-EIP/Sentinel/blob/dev/CONTRIBUTING.md) : lisez-le avant votre première PR.
 
+## Pouvoir pousser sur GitHub
+
+Le clone en `https://` de la page « Essayer » suffit pour lire le code, pas pour pousser : `git push` répond `fatal: could not read Username for 'https://github.com'`. Pour contribuer, il faut :
+
+1. **Un accès en écriture** au dépôt : demandez à un administrateur de l'organisation `Sentinel-EIP` de vous ajouter.
+2. **Votre identité git**, celle qui signera vos commits :
+
+   ```bash
+   git config --global user.name "Prénom Nom"
+   git config --global user.email "vous@example.com"
+   ```
+
+3. **Une clé SSH reconnue par GitHub**. Si `ls ~/.ssh/id_ed25519.pub` ne trouve rien, créez-en une avec `ssh-keygen -t ed25519`, puis ajoutez le contenu du fichier `.pub` dans GitHub, *Settings → SSH and GPG keys*. Vérifiez :
+
+   ```bash
+   ssh -T git@github.com
+   # Hi <votre compte>! You've successfully authenticated, but GitHub does not provide shell access.
+   ```
+
+4. **Un dépôt cloné en SSH** : `git clone git@github.com:Sentinel-EIP/Sentinel.git`. Si vous avez déjà cloné en `https://`, changez seulement l'adresse, sans recloner :
+
+   ```bash
+   git remote set-url origin git@github.com:Sentinel-EIP/Sentinel.git
+   ```
+
+Vérifiez sans rien envoyer : `git push --dry-run origin dev` doit répondre `Everything up-to-date`.
+
 ## Ce qui tourne
 
 | Service | Rôle | Adresse en dev |
@@ -36,11 +63,11 @@ Toutes passent par `./scripts/dev.sh`, depuis la racine du dépôt :
 | `db-roles` | recrée le rôle applicatif de la base |
 | `reset` | efface toutes les données locales (demande « oui ») |
 
-Avant chaque push, lancez `./scripts/dev.sh lint` puis `./scripts/dev.sh test`. Résultat attendu : aucun échec, couverture au-dessus des seuils (90 % backend, 80 % ML, 60 % front). Quelques tests sont « sautés » (`skipped`) : ils ne tournent que sur PostgreSQL, c'est normal.
+Avant chaque push, lancez `./scripts/dev.sh lint` puis `./scripts/dev.sh test`. Résultat attendu : aucun échec, couverture au-dessus des seuils (90 % backend, 80 % ML, 60 % front). Quelques tests sont « sautés » (`skipped`), c'est normal : 6 tests backend ne tournent que sur PostgreSQL (voir ci-dessous), et 1 test ML ne tourne pas en root, or les conteneurs de dev tournent en root.
 
 ## Tests contre PostgreSQL, comme la CI
 
-`./scripts/dev.sh test` fait tourner les tests backend sur une base SQLite en mémoire : rapide, mais pas identique à la production. La CI les lance sur PostgreSQL/TimescaleDB, où les 5 tests sautés tournent aussi. Les deux bases peuvent donner des résultats différents : en cas de doute, laissez la CI trancher, ou lancez la suite avec `TEST_DATABASE_URL` vers une base de test (voir le commentaire en tête de `backend/tests/conftest.py`).
+`./scripts/dev.sh test` fait tourner les tests backend sur une base SQLite en mémoire : rapide, mais pas identique à la production. La CI les lance sur PostgreSQL/TimescaleDB, où les 6 tests backend sautés (`backend/tests/test_postgres.py`) tournent aussi. Les deux bases peuvent donner des résultats différents : en cas de doute, laissez la CI trancher, ou lancez la suite avec `TEST_DATABASE_URL` vers une base de test (voir le commentaire en tête de `backend/tests/conftest.py`).
 
 ## Créer des comptes de test
 
@@ -77,14 +104,22 @@ Un modèle SQLModel modifié dans `backend/app/models/` demande une migration :
 ./scripts/dev.sh migrate
 ```
 
-Relisez le fichier généré dans `backend/migrations/versions/` avant de le commiter : l'autogénération ne voit pas tout (un renommage devient « supprimer puis ajouter »). Le conteneur `api` de dev tourne en root : le fichier généré peut appartenir à root ; `sudo chown "$USER": backend/migrations/versions/*.py` règle le problème sous Linux. La CI vérifie qu'aucun modèle n'a changé sans migration (`alembic check`).
+Relisez le fichier généré dans `backend/migrations/versions/` avant de le commiter : l'autogénération ne voit pas tout (un renommage devient « supprimer puis ajouter »). Le conteneur `api` de dev tourne en root : le fichier généré appartient à root ; `sudo chown "$USER": backend/migrations/versions/*.py` règle le problème sous Linux. La CI vérifie qu'aucun modèle n'a changé sans migration (`alembic check`).
 
 ## Éditeur et outils locaux (facultatif)
 
 Tout tourne dans Docker, mais votre éditeur a besoin des dépendances pour l'autocomplétion :
 
-- backend et ML : [uv](https://docs.astral.sh/uv/), puis `uv sync --extra dev` dans `backend/` et dans `ml/` (Python 3.11) ;
-- front : Node 22, puis `npm ci` dans `frontend/`. Sous Linux, si vous avez déjà lancé `./scripts/dev.sh up`, Docker a créé un dossier `frontend/node_modules` vide qui appartient à root, et `npm ci` échoue (`EACCES`) : lancez d'abord `sudo chown "$USER": frontend/node_modules`.
+- backend et ML : [uv](https://docs.astral.sh/uv/getting-started/installation/) (ouvrez un nouveau terminal après l'installation), puis `uv sync --extra dev --python 3.11` dans `backend/` et dans `ml/`. Sans `--python 3.11`, uv prend le Python du système (3.13 sous Fedora 41), alors que les images et la CI sont en 3.11 ; uv télécharge la 3.11 s'il ne la trouve pas ;
+- front : Node 22, puis `npm ci` dans `frontend/`.
+
+**Sous Linux, les fichiers créés par Docker appartiennent à root.** Les conteneurs de dev tournent en root : `up` crée un dossier `frontend/node_modules` vide, et `lint`, `test` et `revision` laissent des caches et des rapports (`.ruff_cache`, `.mypy_cache`, `.pytest_cache`, `.hypothesis`, `.coverage`, `frontend/coverage`, `frontend/tsconfig.tsbuildinfo`, migrations générées). Les mêmes outils lancés hors de Docker (`npm ci`, ruff, mypy, tsc, vitest, ou votre éditeur) ne peuvent plus y écrire et échouent avec `EACCES` ou `Permission denied` (voir [Problèmes fréquents](Problemes-frequents)). Rendez-vous ces fichiers, depuis la racine du dépôt :
+
+```bash
+sudo chown -R "$USER": .
+```
+
+À refaire après un `lint` ou un `test` lancé par `./scripts/dev.sh`, si vous utilisez aussi les outils en local.
 
 ## Spécificités macOS (non testé sur un Mac)
 

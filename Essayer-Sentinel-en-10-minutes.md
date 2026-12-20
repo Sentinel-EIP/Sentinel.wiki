@@ -26,6 +26,8 @@ cd Sentinel
 git switch dev             # la branche de développement, la plus à jour
 ```
 
+Vous allez coder sur le projet ? Clonez plutôt en SSH (`git clone git@github.com:Sentinel-EIP/Sentinel.git`) : un clone en `https://` ne permet pas d'envoyer vos branches. Voir « Pouvoir pousser sur GitHub » dans [Installer l'environnement de développement](Installer-l-environnement-de-developpement).
+
 ## 3. Créer le fichier de configuration
 
 Le fichier `.env` contient les réglages et les secrets de **votre** installation. Il n'est jamais envoyé sur GitHub. Quatre secrets sont obligatoires ; la commande ci-dessous les tire au hasard :

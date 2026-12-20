@@ -1,6 +1,6 @@
 # Problèmes fréquents
 
-Les messages ci-dessous sont les vrais messages, relevés le 20/12/2026 sur Linux. Pour voir ce qui se passe : `./scripts/dev.sh ps` (état des services) et `./scripts/dev.sh logs <service>` (journaux, par exemple `logs api`).
+Les messages ci-dessous sont les vrais messages, relevés le 20/12/2026 sur Linux (Fedora 43 et Fedora 41). Pour voir ce qui se passe : `./scripts/dev.sh ps` (état des services) et `./scripts/dev.sh logs <service>` (journaux, par exemple `logs api`).
 
 ## Au démarrage
 
@@ -50,8 +50,20 @@ Normal en dev : le reverse proxy ne démarre pas. Utilisez les ports 8000 (API) 
 **`command not found: docker compose -f docker-compose.yml …`** (zsh, macOS)
 Vous avez mis la commande dans une variable (`DC="docker compose …"` puis `$DC exec …`) : zsh ne la découpe pas en mots. Utilisez l'alias de la page [Installer l'environnement de développement](Installer-l-environnement-de-developpement).
 
-**`npm ci` échoue : `EACCES: permission denied, mkdir '…/frontend/node_modules/…'`** (Linux)
-Au premier `./scripts/dev.sh up`, Docker crée `frontend/node_modules` vide et en root sur votre machine. Lancez `sudo chown "$USER": frontend/node_modules`, puis `npm ci`. Les conteneurs n'en sont pas gênés : ils gardent leurs propres dépendances.
+**`git push` : `fatal: could not read Username for 'https://github.com'`**
+Le dépôt a été cloné en `https://` : il faut passer en SSH. Voir « Pouvoir pousser sur GitHub » dans [Installer l'environnement de développement](Installer-l-environnement-de-developpement).
+
+**`git push` ou `ssh -T git@github.com` : `Permission denied (publickey)`**
+GitHub ne connaît pas votre clé SSH : ajoutez le contenu de `~/.ssh/id_ed25519.pub` dans GitHub, *Settings → SSH and GPG keys*. Si la clé est acceptée mais que le push est refusé (`Permission to Sentinel-EIP/Sentinel.git denied`), votre compte n'a pas encore d'accès en écriture : demandez-le à un administrateur.
+
+**Un outil lancé hors de Docker échoue sur un fichier de root** (Linux). Messages relevés :
+- `npm ci` : `EACCES: permission denied, mkdir '…/frontend/node_modules/@babel'` ;
+- ruff : `Failed to create temporary file` puis `Permission denied (os error 13) at path "…/backend/.ruff_cache/…"` ;
+- mypy : `error: INTERNAL ERROR -- Please try using mypy master on GitHub` (cache `.mypy_cache` en root) ;
+- tsc : `error TS5033: Could not write file '…/frontend/tsconfig.tsbuildinfo': EACCES` ;
+- vitest : `EACCES: permission denied, rmdir '…/frontend/coverage/lcov-report'`.
+
+Les conteneurs de dev tournent en root : ce qu'ils écrivent dans le dépôt lui appartient. Depuis la racine du dépôt : `sudo chown -R "$USER": .`, puis relancez. Les conteneurs n'en sont pas gênés.
 
 **`./scripts/dev.sh shell frontend` : `exec: "bash": executable file not found`**
 L'image du front n'a que `sh` : `docker compose -f docker-compose.yml -f docker-compose.dev.yml exec frontend sh`.

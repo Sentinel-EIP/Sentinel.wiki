@@ -13,7 +13,7 @@ Ce wiki explique comment lancer le projet sur votre machine. Choisissez votre pa
 ## Ce qu'il faut savoir avant de commencer
 
 - Tout tourne dans **Docker** : vous n'installez ni Python, ni Node, ni PostgreSQL sur votre machine.
-- Systèmes : **Linux** (procédure testée de bout en bout le 20/12/2026 sur Fedora 43, avec un vrai navigateur) et **macOS** (Intel ou Apple Silicon ; images et dépendances vérifiées pour ARM64, procédure complète **non testée sur un Mac**). Windows : passez par WSL2 avec Docker Desktop, et clonez le dépôt dans le système de fichiers de WSL (non testé).
+- Systèmes : **Linux** (procédure testée de bout en bout le 20/12/2026 sur Fedora 43, avec un vrai navigateur, puis sur un second poste sous Fedora 41, jusqu'à l'essai d'envoi d'une branche) et **macOS** (Intel ou Apple Silicon ; images et dépendances vérifiées pour ARM64, procédure complète **non testée sur un Mac**). Windows : passez par WSL2 avec Docker Desktop, et clonez le dépôt dans le système de fichiers de WSL (non testé).
 - Ressources : environ **1 Go de mémoire** pour la pile au repos (mesuré : 850 Mo), **4 Go** conseillés pour Docker (l'analyse de types monte à 700 Mo pendant `lint`), et environ **3 Go de disque** pour les images.
 - Les prix viennent de l'API publique de Binance (BTC, ETH et SOL, cotés en USDC : `BTCUSDC`, `ETHUSDC`, `SOLUSDC`) : il faut un accès Internet. Aucune donnée de marché n'est stockée dans le dépôt.
 - Tout reste sur votre machine : les ports ne sont ouverts que sur `127.0.0.1`.
